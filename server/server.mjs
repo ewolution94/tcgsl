@@ -15,7 +15,7 @@
 //   TCGSL_REFRESH       hours between data refreshes (default 24); `off` never refreshes
 //   TCGSL_UPSTREAM_TIMEOUT_MS  how long one upstream request may take (default 30000)
 //   TCGSL_CENSUS        Census's ingest origin for visit counts, e.g. http://census:4901 (default: off)
-//   DASHBOARD_URL       Dashboard's apps' port for the family's defaults, e.g. http://dashboard:8081
+//   DASHBOARD_URL       Dashboard's apps' port for the family's defaults and feedback, e.g. http://dashboard:8081
 //                       (default: off, so the built-in ones: today's)
 
 import http from 'node:http';
@@ -25,6 +25,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createCensus } from './census.mjs';
+import { createFeedback } from './feedback.mjs';
 import { withDeadline } from './deadline.mjs';
 import { refresh } from './refresh.mjs';
 import { DATA, loadUpstream, routes } from './routes.mjs';
@@ -71,6 +72,8 @@ const SECURITY_HEADERS = {
 };
 
 const census = createCensus({ target: process.env.TCGSL_CENSUS ?? '', site: 'tcgsl' });
+// The feedback button's script and its reports, relayed to Dashboard (server/feedback.mjs).
+const feedback = createFeedback({ target: process.env.DASHBOARD_URL ?? '', site: 'tcgsl' });
 const compressed = new Map();
 
 // Dashboard's values for this app (the language and theme a device that hasn't picked starts
@@ -223,6 +226,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (await census(req, res)) return;
+    if (await feedback(req, res)) return;
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
       return;
