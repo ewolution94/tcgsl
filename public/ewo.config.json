@@ -5,5 +5,9 @@
     "lang": { "family": true },
     "theme": { "family": true }
   },
-  "notices": []
+  "notices": [
+    {"note": "Tap one of a set's top cards and it opens, even while the rest is still loading.", "title": {"en": "Top cards open right away", "de": "Top-Karten öffnen sofort"}, "body": {"de": "Tippst du auf eine der wertvollsten Karten, öffnet sie sich, auch wenn die übrigen Karten des Sets noch laden."}, "href": "/"},
+    {"note": "Turn your phone sideways and an opened card fills the height of the screen.", "title": {"en": "Bigger cards sideways", "de": "Größere Karten im Querformat"}, "body": {"de": "Hältst du das Handy quer, füllt eine geöffnete Karte die ganze Höhe des Bildschirms."}, "href": "/"},
+    {"note": "The set list opens without a connection right after your first visit.", "title": {"en": "The list works offline", "de": "Die Liste geht auch offline"}, "body": {"de": "Schon nach dem ersten Besuch öffnet sich die Liste der Sets auch ohne Verbindung."}, "href": "/"}
+  ]
 }

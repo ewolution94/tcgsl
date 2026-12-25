@@ -30,6 +30,7 @@ export const de: Record<MessageKey, string> = {
   'set.noPrices': 'noch keine Preise',
   'set.byNumber': 'höchste Nummern',
   'set.allCards': 'Alle Karten',
+  'set.error': 'Die Karten wurden nicht geladen.',
   'set.loading': 'Die Karten werden geladen …',
 
   'viewer.label': 'Karte',

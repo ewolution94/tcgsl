@@ -27,6 +27,7 @@ export const en = {
   'set.noPrices': 'no prices yet',
   'set.byNumber': 'highest numbers',
   'set.allCards': 'All cards',
+  'set.error': 'The cards didn’t load.',
   'set.loading': 'Loading the cards…',
 
   'viewer.label': 'Card',

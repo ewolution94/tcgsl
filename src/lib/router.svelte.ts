@@ -23,6 +23,7 @@ export function onRouteChange(fn: Change) {
 let target = route.set;
 
 function go(next: string | null) {
+  leaving = false;
   if (next === target) return;
   const from = target;
   target = next;
@@ -33,14 +34,23 @@ function go(next: string | null) {
 addEventListener('popstate', () => go(parse()));
 addEventListener('hashchange', () => go(parse()));
 
+// Going back takes the browser a moment, and a second press in that moment (a double tap, fast typing
+// in the search) would go back once more, out of the app.
+let leaving = false;
+
 export function openSet(id: string) {
+  // The second half of a double tap: the set is already opening.
+  if (id === target) return;
   history.pushState({ fromList: true }, '', `#/set/${id}`);
   go(id);
 }
 
 export function closeSet() {
-  if (history.state?.fromList) history.back();
-  else {
+  if (leaving || !target) return;
+  if (history.state?.fromList) {
+    leaving = true;
+    history.back();
+  } else {
     history.replaceState(null, '', location.pathname + location.search);
     go(null);
   }

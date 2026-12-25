@@ -61,7 +61,7 @@
 
   // The splash screen (public/boot.js) fades once the first list is on the page, or has failed.
   $effect(() => {
-    if (index || failed) dispatchEvent(new Event('tcgsl:ready'));
+    if (index || failed) dispatchEvent(new Event('splash:ready'));
   });
 
   // Every change of place runs as a view transition once the list is there (lib/transition.ts).
@@ -85,12 +85,34 @@
     }
   });
 
+  // Another search is another list: it starts at the top, also when it was typed on a set's page.
+  $effect.pre(() => {
+    void query;
+    listScroll = 0;
+  });
+
+  // An installed app stays open for days while the server's data is new every morning: coming back
+  // to it after a few hours asks again, quietly.
+  let loadedAt = Date.now();
+  async function renew() {
+    if (document.hidden || !index || Date.now() - loadedAt < 6 * 3_600_000) return;
+    loadedAt = Date.now();
+    const region = prefs.region;
+    const fresh = await loadIndex(region).catch(() => null);
+    if (!fresh || fresh.built === loaded.get(region)?.built) return;
+    loaded.clear();
+    loaded.set(region, fresh);
+    if (region === prefs.region) index = fresh;
+  }
+
   function keydown(event: KeyboardEvent) {
+    // A card or Settings is open over the page: its keys are its own.
+    if (ui.settings || document.querySelector('dialog[open]')) return;
     const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]');
     if (event.key === ',' && (event.metaKey || event.ctrlKey || !typing)) {
       event.preventDefault();
       ui.settings = true;
-    } else if (event.key === '/' && !typing && !ui.settings) {
+    } else if (event.key === '/' && !typing) {
       event.preventDefault();
       search?.focus();
     }
@@ -98,6 +120,7 @@
 </script>
 
 <svelte:window onkeydown={keydown} />
+<svelte:document onvisibilitychange={renew} />
 
 <Header bind:query bind:input={search} />
 

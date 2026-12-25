@@ -19,7 +19,8 @@
 //                       (default: off, so the built-in ones: today's)
 
 import http from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, readFileSync } from 'node:fs';
 import { cp, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -51,6 +52,11 @@ const MIME = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.txt']);
 
+// The build writes the pre-paint script (public/boot.js) into the page; the policy allows it by its hash.
+const inline = [...readFileSync(path.join(DIST, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+  ([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`,
+);
+
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -58,7 +64,7 @@ const SECURITY_HEADERS = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
   'content-security-policy': [
     "default-src 'self'",
-    "script-src 'self'",
+    `script-src 'self' ${inline.join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -104,12 +110,18 @@ async function page(entry, encoding) {
 // its data along at once) or the volume's own (a daily refresh is never set back). A fresh volume,
 // or one from before the Japanese sets, takes the image's.
 const SEED = path.resolve(process.env.TCGSL_SEED ?? fileURLToPath(new URL('../data', import.meta.url)));
-const builtAt = (dir) =>
-  readFile(path.join(dir, 'sets.json'), 'utf8').then((text) => Date.parse(JSON.parse(text).built) || 0, () => 0);
-const has = (file) => stat(path.join(DATA, file)).catch(() => null);
+/** When a snapshot was built; 0 when one of its files is missing or can't be read (a power cut while it was written). */
+async function builtAt(dir) {
+  try {
+    const [sets] = await Promise.all(['sets.json', 'sets-ja.json', 'upstream.json'].map(async (file) => JSON.parse(await readFile(path.join(dir, file), 'utf8'))));
+    return Date.parse(sets.built) || 0;
+  } catch {
+    return 0;
+  }
+}
 if (SEED !== DATA) {
   const [seed, volume] = await Promise.all([builtAt(SEED), builtAt(DATA)]);
-  if (!volume || !(await has('sets-ja.json')) || seed > volume) {
+  if (!volume || seed > volume) {
     await rm(DATA, { recursive: true, force: true });
     await cp(SEED, DATA, { recursive: true });
     console.log(`seeded ${DATA} from ${SEED} (snapshot of ${new Date(seed).toISOString()})`);

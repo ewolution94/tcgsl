@@ -145,7 +145,8 @@ export async function refresh({ data, apiCache, log = () => {}, signal }) {
     const pages = await Promise.all(
       [1, 2, 3].map((p) => getJSON(`${API}/sets?orderBy=-releaseDate&pageSize=100&page=${p}&select=${fields}`, 10, signal)),
     );
-    return pages.flatMap((p) => p.data);
+    // A set announced without its date can't be placed yet, and mustn't stop the others.
+    return pages.flatMap((p) => p.data).filter((s) => s.releaseDate);
   });
   if (sets.length < 100) throw new Error(`only ${sets.length} sets: refusing to replace the snapshot`);
 
@@ -177,7 +178,7 @@ export async function refresh({ data, apiCache, log = () => {}, signal }) {
     const best = TEMPLATES.map((f) => f(s.id)).sort(
       (a, b) => cards.filter((c) => fits(b, c)).length - cards.filter((c) => fits(a, c)).length,
     )[0];
-    upstream.sets[s.id] = { logo: s.images.logo, symbol: s.images.symbol, ...best };
+    upstream.sets[s.id] = { logo: s.images?.logo, symbol: s.images?.symbol, ...best };
     for (const c of cards) {
       if (!fits(best, c) && c.images?.small) upstream.cards[`${s.id}/${c.key}`] = { card: c.images.small, hd: c.images.large };
     }

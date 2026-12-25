@@ -4,6 +4,7 @@
   load about a screen ahead.
 -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import { loadCards, type Card, type Listed } from '../lib/data.ts';
   import { date, euro, t, tn } from '../lib/i18n/index.svelte.ts';
@@ -19,23 +20,34 @@
   let viewing = $state<number | null>(null);
   const priced = $derived(s.top.some((c) => c.p));
 
-  $effect(() => {
-    const id = s.id;
-    cards = null;
+  // The page is made anew for each set (App.svelte's key), so there's one list to wait for.
+  function fetchCards() {
     failed = false;
-    loadCards(id).then(
-      (list) => id === s.id && (cards = list),
-      () => id === s.id && (failed = true),
+    loadCards(s.id).then(
+      (list) => {
+        cards = list;
+        if (wanted) openKey(wanted);
+      },
+      () => (failed = true),
     );
-  });
+  }
+  onMount(fetchCards);
 
   // Opening a card is the tap iOS needs before the gyro may tilt it (lib/tilt.ts).
   const openAt = (i: number) => {
     askTilt();
     viewing = i;
   };
+  // The top cards are there before the list is: a tap on one opens it as soon as it can.
+  let wanted: string | null = null;
   const openKey = (key: string) => {
-    const i = cards?.findIndex((c) => c[0] === key) ?? -1;
+    wanted = cards ? null : key;
+    if (!cards) {
+      askTilt();
+      if (failed) fetchCards();
+      return;
+    }
+    const i = cards.findIndex((c) => c[0] === key);
     if (i >= 0) openAt(i);
   };
 </script>
@@ -71,7 +83,8 @@
 
   <div class="grid-h"><h2>{t('set.allCards')}</h2><span class="mono muted">{s.total}</span></div>
   {#if failed}
-    <p class="muted">{t('list.error')}</p>
+    <p class="muted">{t('set.error')}</p>
+    <button class="back retry" type="button" onclick={fetchCards}>{t('list.retry')}</button>
   {:else if !cards}
     <!-- The card list is on its way: a screen of skeleton cards in the same grid. -->
     <p class="sr" role="status">{t('set.loading')}</p>
@@ -127,6 +140,11 @@
     background: none;
     font-weight: 500;
     font-size: var(--ewo-text-sm);
+  }
+
+  .retry {
+    padding: 0 16px;
+    margin: var(--ewo-space-3) 0 var(--ewo-space-7);
   }
 
   .hero {

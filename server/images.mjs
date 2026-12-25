@@ -61,9 +61,12 @@ async function limited(fn) {
   }
 }
 
+// An empty file (a power cut right after it was written) counts as none, or it would be served as the
+// picture, immutable, for good.
 async function exists(path) {
   try {
-    return await readFile(path);
+    const file = await readFile(path);
+    return file.length ? file : null;
   } catch {
     return null;
   }

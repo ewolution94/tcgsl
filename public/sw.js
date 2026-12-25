@@ -44,6 +44,8 @@ async function precacheShell() {
   const named = [...html.matchAll(/["'(](\/[A-Za-z0-9._/-]+\.(?:js|css|svg|png|webmanifest))["')]/g)]
     .map((m) => m[1])
     .filter((href) => !href.startsWith('/splash/'));
+  // The two lists: the first visit fetched them before this worker was there to keep them.
+  named.push('/data/sets.json', '/data/sets-ja.json');
   const assets = await caches.open(ASSETS);
   await Promise.all(
     [...new Set(named)].map(async (href) => {

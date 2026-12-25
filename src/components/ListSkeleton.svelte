@@ -134,4 +134,15 @@
       margin-left: 56px;
     }
   }
+
+  @media (max-width: 359.98px) {
+    .row {
+      grid-template-columns: 2rem 4.25rem minmax(0, 1fr) auto;
+      column-gap: 8px;
+    }
+
+    .no-peek .row {
+      grid-template-columns: 2rem 4.25rem minmax(0, 1fr);
+    }
+  }
 </style>

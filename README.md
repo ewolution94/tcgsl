@@ -15,6 +15,9 @@ cd ~/Documents/private/development/tcgsl && npm install && NODE_USE_SYSTEM_CA=1 
 Then `tcgsl-dev` (Vite, port 5610) from the browser pane, or `npm run build` and `tcgsl-prod`
 (the production server, port 5611). `npm run check` type-checks, `npm test` runs the unit tests.
 
+The browser tests run from `development/` with Folio's checkout next door, local only and before a push:
+`node folio/e2e/run.mjs tcgsl` (`tests/e2e/app.mjs`; one picture stands in for every logo and card).
+
 ## How it works
 
 **Data.** `server/refresh.mjs` snapshots pokemontcg.io: one index (`sets.json`, 12 KB gzipped,

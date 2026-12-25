@@ -62,6 +62,7 @@
     return () => io.disconnect();
   });
 
+  let correction = 0;
   function jump(y: string) {
     const sec = document.getElementById(`y${y}`);
     if (!sec || sec.hidden) return;
@@ -69,32 +70,38 @@
     const go = () => scrollTo(0, sec.getBoundingClientRect().top + scrollY - bar + 1);
     go();
     // Sections rendered on arrival can differ from their guess: correct once.
-    requestAnimationFrame(() => requestAnimationFrame(go));
-    setTimeout(go, 120); // rAF doesn't run in a hidden tab
+    // Only for the last jump: dragging along the years asks for many, and an older one's correction
+    // would throw the list back.
+    const mine = ++correction;
+    const again = () => mine === correction && go();
+    requestAnimationFrame(() => requestAnimationFrame(again));
+    setTimeout(again, 120); // rAF doesn't run in a hidden tab
   }
 
   // Phone scrubber: drag along the edge to fly through the years.
-  let scrubbing = false;
+  let scrubbing: number | null = null;
   const desktop = () => matchMedia('(min-width: 960px)').matches;
   function scrubAt(event: PointerEvent) {
     if (!rail) return;
     const box = rail.getBoundingClientRect();
     const a = document.elementFromPoint(box.left + box.width / 2, event.clientY)?.closest<HTMLElement>('a[data-y]');
     if (!a) return;
+    if (bubble === a.dataset.y) return;
     bubble = a.dataset.y!;
-    jump(a.dataset.y!);
+    jump(bubble);
   }
   function scrubStart(event: PointerEvent) {
-    if (desktop()) return;
-    scrubbing = true;
+    if (desktop() || scrubbing !== null) return;
+    scrubbing = event.pointerId;
     try {
       rail?.setPointerCapture(event.pointerId);
     } catch {}
     scrubAt(event);
     event.preventDefault();
   }
-  function scrubEnd() {
-    scrubbing = false;
+  function scrubEnd(event: PointerEvent) {
+    if (scrubbing !== event.pointerId) return;
+    scrubbing = null;
     bubble = '';
   }
 
@@ -107,7 +114,7 @@
 
 <div class="wrap" class:no-rail={!prefs.yearBar} class:no-peek={!prefs.previews}>
   {#if prefs.yearBar}
-    <ol class="rail" aria-label={t('list.years')} bind:this={rail} onpointerdown={scrubStart} onpointermove={(e) => scrubbing && scrubAt(e)} onpointerup={scrubEnd} onpointercancel={scrubEnd}>
+    <ol class="rail" aria-label={t('list.years')} bind:this={rail} onpointerdown={scrubStart} onpointermove={(e) => scrubbing === e.pointerId && scrubAt(e)} onpointerup={scrubEnd} onpointercancel={scrubEnd}>
       {#each years as { y, sets } (y)}
         <li hidden={!sets.some(hit)}>
           <a href="#y{y}" data-y={y} aria-current={current === y ? 'true' : undefined} onclick={(e) => { e.preventDefault(); jump(y); }}>
@@ -534,6 +541,22 @@
     .row a:hover .peek i:nth-child(3) {
       transform: translateX(-6px) rotate(-6deg);
       transition: transform var(--ewo-dur-2) var(--ewo-ease);
+    }
+  }
+
+  /* The narrowest phones: the logo gives way, so a long word in a name doesn't run under the card. */
+  @media (max-width: 359.98px) {
+    .row a {
+      grid-template-columns: 2rem 4.25rem minmax(0, 1fr) auto;
+      column-gap: 8px;
+    }
+
+    .no-peek .row a {
+      grid-template-columns: 2rem 4.25rem minmax(0, 1fr);
+    }
+
+    .txt b {
+      overflow-wrap: anywhere;
     }
   }
 

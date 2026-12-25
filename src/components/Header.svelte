@@ -131,6 +131,11 @@
     appearance: none;
   }
 
+  /* Chrome and Safari keep room for the × even while there is nothing to clear. */
+  .search input:placeholder-shown::-webkit-search-cancel-button {
+    display: none;
+  }
+
   .search input::placeholder {
     color: var(--ewo-fg-3);
   }
@@ -142,6 +147,16 @@
     translate: 0 -50%;
     color: var(--ewo-fg-3);
     pointer-events: none;
+  }
+
+  @media (max-width: 359.98px) {
+    .row {
+      gap: var(--ewo-space-2);
+    }
+
+    .search input {
+      padding: 0 4px 0 32px;
+    }
   }
 
   .settings {

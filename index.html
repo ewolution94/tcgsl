@@ -89,19 +89,25 @@
         animation-delay: 60ms;
         animation-fill-mode: both;
       }
-      #splash .sp-l {
-        transform-origin: 512px 1010px;
-        animation-name: splash-l;
-      }
+      #splash .sp-l,
       #splash .sp-r {
         transform-origin: 512px 1010px;
-        animation-name: splash-r;
       }
       #splash .sp-f {
         transform-origin: 512px 534px;
+      }
+      /* The move starts on the frame after the splash's first paint (boot.js adds .splash-go); with
+         reduced motion it never does. */
+      .splash-go #splash .sp-l {
+        animation-name: splash-l;
+      }
+      .splash-go #splash .sp-r {
+        animation-name: splash-r;
+      }
+      .splash-go #splash .sp-f {
         animation-name: splash-f;
       }
-      #splash .sp-glint {
+      .splash-go #splash .sp-glint {
         animation-name: splash-glint;
         animation-duration: 640ms;
       }
@@ -135,12 +141,6 @@
         transition: scale 320ms cubic-bezier(0.3, 0, 0.2, 1);
       }
       @media (prefers-reduced-motion: reduce) {
-        #splash .sp-l,
-        #splash .sp-r,
-        #splash .sp-f,
-        #splash .sp-glint {
-          animation: none;
-        }
         .splash-out #splash {
           transition-duration: 200ms;
         }

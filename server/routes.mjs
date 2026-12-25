@@ -77,11 +77,13 @@ export async function routes(req, res) {
     const accept = req.headers['accept-encoding'] ?? '';
     const encoding = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null;
     if (encoding) {
-      const cacheKey = `${file}:${info.mtimeMs}:${encoding}`;
-      let body = compressed.get(cacheKey);
+      // One copy per file: the daily refresh replaces it instead of adding another.
+      const cacheKey = `${file}:${encoding}`;
+      const kept = compressed.get(cacheKey);
+      let body = kept?.mtime === info.mtimeMs ? kept.body : null;
       if (!body) {
         body = encoding === 'br' ? zlib.brotliCompressSync(raw) : zlib.gzipSync(raw);
-        compressed.set(cacheKey, body);
+        compressed.set(cacheKey, { mtime: info.mtimeMs, body });
       }
       res.writeHead(200, { ...headers, 'content-encoding': encoding, 'content-length': body.length, vary: 'accept-encoding' });
       res.end(req.method === 'HEAD' ? undefined : body);

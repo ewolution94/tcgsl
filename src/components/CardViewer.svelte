@@ -42,9 +42,10 @@
   let closing = $state(false);
   function close() {
     if (closing) return;
-    if (reduced.matches) return void (at = null);
+    // Closed before it unmounts (onclose does that), so the focus goes back to the card in the grid.
+    if (reduced.matches) return dialog.close();
     closing = true;
-    setTimeout(() => (at = null), 260);
+    setTimeout(() => dialog.close(), 260);
   }
 </script>
 
@@ -186,6 +187,34 @@
     display: block;
     font-size: var(--ewo-text-lg);
     font-weight: 600;
+  }
+
+  /* A phone held sideways: the card takes the height, the rest stands beside it. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .viewer {
+      width: min(100vw, 36rem);
+    }
+
+    .panel {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: 1fr 1fr;
+      column-gap: var(--ewo-space-5);
+    }
+
+    .big {
+      grid-row: 1 / 3;
+      width: calc((100dvh - 2 * var(--ewo-space-4)) * 734 / 1024);
+    }
+
+    .info {
+      align-self: end;
+    }
+
+    .nav {
+      align-self: start;
+      justify-self: center;
+    }
   }
 
   .nav {

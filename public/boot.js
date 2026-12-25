@@ -19,11 +19,17 @@ try {
   }
 } catch (e) {}
 
-// The splash screen (#splash in index.html), in the installed app only, or with ?splash for a
-// look in a browser tab. It starts where the iOS launch image left the mark, plays once (the
-// cards fan, a glint crosses), then fades into the app as soon as the first list is in
-// (App.svelte sends tcgsl:ready), and never stays past 1.5 s: on a slow connection the
-// skeletons take over. Once faded it leaves the DOM, out of every view transition.
+// The splash screen's switch, the family's (development/plans/splash-rollout/boot-splash.js).
+//
+// The splash shows in the installed app only, or with ?splash for a look in a browser tab. It starts
+// where the iOS launch image left the mark, plays once, then fades into the app once the first screen
+// is in (the app dispatches `splash:ready`), and it never stays past 1.5 s: on a slow connection the
+// app's skeletons take over. Once faded it leaves the DOM, which keeps it out of every view transition.
+//
+// The move waits for a painted frame (`splash-go`): a CSS animation's clock starts the moment its
+// style applies, which can be long before the first frame reaches the screen, and iOS has swapped
+// its launch image for the web view by then. Without the wait you see white, then the mark already
+// part-way through its move. See learnings/offline-and-service-workers.md.
 try {
   var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (standalone || /[?&]splash\b/.test(location.search)) {
@@ -33,7 +39,8 @@ try {
     // status bar (with viewport-fit=cover it doesn't), lift the mark by half the bar.
     var lift = (screen.height - innerHeight) / 2;
     if (standalone && innerHeight > innerWidth && lift > 0 && lift < 60) root.style.setProperty('--splash-lift', lift + 'px');
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Clinch keeps its own motion setting on <html data-motion> (set just before this runs).
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'reduced';
     var played = still;
     var ready = false;
     var gone = false;
@@ -52,11 +59,27 @@ try {
       played = true;
       if (ready) leave();
     });
-    addEventListener('tcgsl:ready', function () {
+    addEventListener('splash:ready', function () {
       ready = true;
       if (played) leave();
     });
-    setTimeout(leave, 1500);
+    // The frame after the splash's own first paint: rAF runs before a frame, so the second one is
+    // the first moment the mark is known to have been on screen. `still` plays nothing at all, which
+    // is also how reduced motion is honoured (the keyframe rules are the more specific ones).
+    var going = false;
+    var go = function () {
+      if (going) return;
+      going = true;
+      if (!still) root.classList.add('splash-go');
+      // From here, not from boot: a slow start must not eat the move.
+      setTimeout(leave, 1500);
+    };
+    requestAnimationFrame(function () {
+      requestAnimationFrame(go);
+    });
+    // Should frames be starved (the app opened into the background), start anyway: the splash can
+    // never be left up without a way out.
+    setTimeout(go, 400);
   } else {
     addEventListener('DOMContentLoaded', function () {
       var splash = document.getElementById('splash');
