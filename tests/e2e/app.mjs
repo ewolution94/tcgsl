@@ -36,9 +36,10 @@ export default {
     },
   },
   context: (context) => context.route('**/img/**', (route) => route.fulfill({ contentType: 'image/png', body: PICTURE })),
+  align: ['.bar .row', '.wrap'],
   pages: [
     { name: 'list', path: '/', ready: FIRST },
-    { name: 'set', path: SET, ready: '.cards.all button', offline: false },
+    { name: 'set', align: ['.bar .row', '.detail'], path: SET, ready: '.cards.all button', offline: false },
   ],
   storage: [
     {
